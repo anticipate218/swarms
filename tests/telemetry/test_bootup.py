@@ -93,6 +93,25 @@ def test_import_keeps_the_application_root_logger(tmp_path):
     assert out == {"kept": True}
 
 
+def test_import_preserves_user_warning_filter(tmp_path: Path) -> None:
+    """Keep the application's warning policy across import."""
+    out = run_probe(
+        tmp_path,
+        {},
+        "try:\n"
+        "    warnings.warn('probe', AppWarning)\n"
+        "except AppWarning:\n"
+        "    print(json.dumps(True))\n"
+        "else:\n"
+        "    print(json.dumps(False))",
+        prefix="import warnings\n"
+        "class AppWarning(UserWarning): pass\n"
+        "warnings.simplefilter('error', AppWarning)\n",
+    )
+
+    assert out is True
+
+
 @pytest.mark.parametrize("kind", ["file", "unwritable"])
 def test_unusable_workspace_dir_does_not_break_the_import(
     tmp_path, kind
